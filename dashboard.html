@@ -6,7 +6,7 @@
   <title>PrintFlow — Tableau de bord</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="printflow.css?v=3">
+  <link rel="stylesheet" href="printflow.css?v=4">
 </head>
 <body>
 
@@ -751,7 +751,6 @@ let CACHE = [];
 COL.orderBy('createdAt', 'desc').onSnapshot(
   snap => {
     const newCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    checkNotifs(newCache);
     CACHE = newCache;
     setFbStatus(true, 'Connecté');
     renderList();
@@ -2118,6 +2117,7 @@ function printBPI(demandeId, bpiId) {
 
   </div>
 
+<script src="notifs.js?v=1"></script>
 </body>
 </html>`);
   win.document.close();
@@ -2201,115 +2201,8 @@ function updateLightbox() {
 }
 
 /* ══════════════════════════════
-   NOTIFICATIONS
+   NOTIFICATIONS — logique partagée dans notifs.js
 ══════════════════════════════ */
-const NOTIF_KEY = 'pf_notifs_' + (ME.email||'guest');
-let NOTIFS = JSON.parse(localStorage.getItem(NOTIF_KEY)||'[]');
-
-/* Snapshot précédent pour détecter les changements */
-let _prevCache = {};
-
-function checkNotifs(newCache) {
-  const now = new Date().toISOString();
-  newCache.forEach(d => {
-    const prev = _prevCache[d.id];
-    if (!prev) return; // première charge — pas de notif
-
-    /* Nouveau statut "En cours" */
-    if (prev.statut !== 'en_cours' && d.statut === 'en_cours') {
-      addNotif({
-        id:        'n_' + Date.now() + Math.random(),
-        type:      'status',
-        icon:      '🔄',
-        text:      `${d.commande} passée En cours`,
-        sub:       d.client,
-        time:      now,
-        read:      false,
-        demandeId: d.id
-      });
-    }
-
-    /* Nouveau message */
-    const prevMsgs = (prev.messages||[]).length;
-    const newMsgs  = (d.messages||[]).length;
-    if (newMsgs > prevMsgs) {
-      const lastMsg = d.messages[d.messages.length - 1];
-      if (lastMsg && lastMsg.email !== ME.email) {
-        addNotif({
-          id:        'n_' + Date.now() + Math.random(),
-          type:      'message',
-          icon:      '💬',
-          text:      `Nouveau message sur ${d.commande}`,
-          sub:       lastMsg.author + ' : ' + lastMsg.text.slice(0,40) + (lastMsg.text.length>40?'…':''),
-          time:      now,
-          read:      false,
-          demandeId: d.id
-        });
-      }
-    }
-  });
-
-  /* Mettre à jour le cache précédent */
-  newCache.forEach(d => { _prevCache[d.id] = { statut: d.statut, messages: d.messages||[] }; });
-}
-
-function addNotif(n) {
-  NOTIFS.unshift(n);
-  if (NOTIFS.length > 50) NOTIFS = NOTIFS.slice(0, 50);
-  localStorage.setItem(NOTIF_KEY, JSON.stringify(NOTIFS));
-  renderNotifBadge();
-  renderNotifList();
-}
-
-function renderNotifBadge() {
-  const unread = NOTIFS.filter(n => !n.read).length;
-  const badge  = document.getElementById('notif-badge');
-  const btn    = document.getElementById('btn-notif');
-  badge.textContent = unread > 9 ? '9+' : String(unread);
-  badge.style.display = unread > 0 ? '' : 'none';
-  btn.classList.toggle('has-notif', unread > 0);
-}
-
-function renderNotifList() {
-  const list = document.getElementById('notif-list');
-  if (!NOTIFS.length) {
-    list.innerHTML = '<div class="notif-empty">Aucune notification</div>';
-    return;
-  }
-  list.innerHTML = NOTIFS.map(n => {
-    const time = new Date(n.time).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-    const clickable = n.demandeId ? `onclick="openFromNotif('${n.demandeId}')" style="cursor:pointer;"` : '';
-    return `<div class="notif-item ${n.read?'read':'unread'}" ${clickable}>
-      <span class="notif-icon">${n.icon}</span>
-      <div class="notif-content">
-        <div class="notif-text">${esc(n.text)}</div>
-        <div class="notif-sub">${esc(n.sub)}</div>
-        <div class="notif-time">${time}</div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function toggleNotifs() {
-  const panel = document.getElementById('notif-panel');
-  const open  = panel.style.display === 'none';
-  panel.style.display = open ? '' : 'none';
-  if (open) {
-    /* Marquer comme lues */
-    NOTIFS.forEach(n => n.read = true);
-    localStorage.setItem(NOTIF_KEY, JSON.stringify(NOTIFS));
-    renderNotifBadge();
-    renderNotifList();
-  }
-}
-
-function clearNotifs() {
-  NOTIFS = [];
-  localStorage.setItem(NOTIF_KEY, JSON.stringify(NOTIFS));
-  renderNotifBadge();
-  renderNotifList();
-}
-
 function openFromNotif(demandeId) {
   /* Fermer le panel */
   document.getElementById('notif-panel').style.display = 'none';
@@ -2334,18 +2227,6 @@ function openFromNotif(demandeId) {
   }, 80);
 }
 
-/* Fermer le panel si clic hors */
-document.addEventListener('click', e => {
-  const panel = document.getElementById('notif-panel');
-  const btn   = document.getElementById('btn-notif');
-  if (!panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
-    panel.style.display = 'none';
-  }
-});
-
-/* Init badges */
-renderNotifBadge();
-renderNotifList();
 </script>
 </body>
 </html>

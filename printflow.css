@@ -1526,6 +1526,7 @@ a { color: inherit; }
   .card-right { gap: 5px; }
   .bpi-badge  { display: none; }
   .card-bpi-m { display: block; }
+  .notif-panel { width: calc(100vw - 24px); right: 12px; top: 52px; position: fixed; }
 
   /* Corps de carte */
   .card-body.open .card-cols { grid-template-columns: 1fr; }

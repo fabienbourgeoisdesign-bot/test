@@ -6,7 +6,7 @@
   <title>PrintFlow — Matières</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="printflow.css?v=3">
+  <link rel="stylesheet" href="printflow.css?v=4">
 </head>
 <body>
 
@@ -114,7 +114,7 @@
   .mat-cell { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
   .mat-qty { width:52px; text-align:center; font-family:var(--font-title); font-weight:800; font-size:20px; border:1px solid transparent; background:transparent; padding:2px 0; color:var(--ink); }
   .mat-qty:hover, .mat-qty:focus { border-color:var(--border); background:var(--paper); outline:none; }
-  .mat-qty.zero { color:#c9c4ba; }
+  .mat-qty.low { color:#d92b1c; }
   .mat-btns { display:flex; gap:4px; }
   .mat-btn { width:30px; height:26px; border:1px solid var(--border); background:var(--white); cursor:pointer; font-size:16px; line-height:1; color:var(--ink); font-family:var(--font-body); }
   .mat-btn:hover { background:var(--ink); color:var(--white); border-color:var(--ink); }
@@ -192,11 +192,11 @@ function showToast(msg) {
 /* ── Catalogue des matières ── */
 const EPAISSEURS = [1, 2, 3, 5, 10, 19];
 const CATALOGUE_BASE = [
-  { nom: 'PVC',       variantes: ['Noir', 'Blanc'] },
-  { nom: 'PMMA',      variantes: ['Noir', 'Blanc'] },
+  { nom: 'PVC',       variantes: ['Blanc', 'Noir'] },
+  { nom: 'PMMA',      variantes: ['Blanc', 'Noir'] },
   { nom: 'Dibond',    variantes: ['Standard', 'Magnétique'] },
   { nom: 'Plexiglass',variantes: ['Standard'] },
-  { nom: 'Bois',      variantes: ['Helva', 'Médium'] },
+  { nom: 'Bois',       variantes: ['Helva', 'Médium'], epaisseurs: [10, 19] },
 ];
 
 function slug(s) {
@@ -215,12 +215,16 @@ function allMatieres() {
 }  // variantes ajoutées : {id, matiere, variante}
 const VCOL = DB.collection('matieres_variantes');
 
+function eps(m) { return m.epaisseurs || EPAISSEURS; }
+function rangVar(v) { const k = slug(v); return k === 'blanc' ? 0 : k === 'noir' ? 1 : 2; }
+
 function variantesDe(m) {
   const out = [...m.variantes];
   CUSTOM.filter(c => c.matiere === m.nom).forEach(c => {
     if (!out.some(v => slug(v) === slug(c.variante))) out.push(c.variante);
   });
-  return out;
+  /* Blanc toujours en premier, puis Noir, puis le reste dans l'ordre */
+  return out.map((v, i) => ({ v, i })).sort((a, b) => (rangVar(a.v) - rangVar(b.v)) || (a.i - b.i)).map(x => x.v);
 }
 function isCustom(m, v) { return !m.variantes.some(x => slug(x) === slug(v)); }
 
@@ -233,12 +237,12 @@ function render() {
   const html = allMatieres().map(m => {
     let total = 0;
     const rows = variantesDe(m).map(v => {
-      const cells = EPAISSEURS.map(ep => {
+      const cells = eps(m).map(ep => {
         const q = qty(m.nom, v, ep);
         total += q;
         const id = docId(m.nom, v, ep);
         return `<td data-ep="${ep} mm"><div class="mat-cell">
-          <input class="mat-qty ${q===0?'zero':''}" type="number" min="0" inputmode="numeric" value="${q}"
+          <input class="mat-qty ${q<=5?'low':''}" type="number" min="0" inputmode="numeric" value="${q}"
                  onchange="setQty('${id}', this.value)" onfocus="this.select()" aria-label="${m.nom} ${v} ${ep} mm"/>
           <div class="mat-btns">
             <button class="mat-btn" onclick="addQty('${id}', -1)" ${q===0?'disabled':''} aria-label="Retirer une plaque">−</button>
@@ -253,7 +257,7 @@ function render() {
     return `<div class="mat-card">
       <div class="mat-head"><div class="mat-name">${m.nom}${m.custom ? `<button class="mat-del" title="Supprimer cette matière" onclick="removeMatiere('${m.nom}')">×</button>` : ''}</div><div class="mat-total">${total} plaque${total>1?'s':''}</div></div>
       <div class="mat-scroll"><table class="mat-table">
-        <thead><tr><th></th>${EPAISSEURS.map(e=>`<th>${e} mm</th>`).join('')}</tr></thead>
+        <thead><tr><th></th>${eps(m).map(e=>`<th>${e} mm</th>`).join('')}</tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       <div class="mat-add" id="add-${slug(m.nom)}">
@@ -391,5 +395,6 @@ MCOL.onSnapshot(snap => {
   document.getElementById('mat-list').innerHTML = '<div class="loading-state">Erreur de chargement : '+err.message+'</div>';
 });
 </script>
+<script src="notifs.js?v=1"></script>
 </body>
 </html>
