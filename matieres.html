@@ -6,15 +6,22 @@
   <title>PrintFlow — Matières</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="printflow.css?v=4">
+  <link rel="stylesheet" href="printflow.css?v=5">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f0e0d">
+  <meta name="apple-mobile-web-app-title" content="PrintFlow">
+  <meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 
 <!-- ══ SIDEBAR ══ -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-sq"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 011 1v3H4V5a1 1 0 011-1zm-1 6h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1V10zm4 3v2h2v-2H8zm4 0v2h2v-2h-2z"/></svg></div>
-    <span class="logo-name">Print<em>Flow</em></span>
+    <svg class="logo-mark" viewBox="0 0 64 64" role="img" aria-label="PrintFlow"><path d="M14 2v8M2 14h8M50 2v8M62 14h-8M14 62v-8M2 50h8M50 62v-8M62 50h-8" stroke="#f5f0e8" stroke-width="3" fill="none"/><rect x="14" y="14" width="36" height="36" fill="#0d9b91"/><path d="M26 43V22h8a6.5 6.5 0 0 1 0 13h-8" stroke="#f5f0e8" stroke-width="5" fill="none"/></svg>
+    <span class="logo-name">PrintFlow</span>
   </div>
   <nav class="sidebar-nav">
     <div class="nav-section">Navigation</div>
@@ -129,13 +136,13 @@
   .mat-multi { display:flex; gap:14px; justify-content:center; }
   .mat-size { font-family:var(--font-mono); font-size:10px; color:var(--muted); white-space:nowrap; }
   .mat-na { color:#c9c4ba; }
-  .mat-qty.low { color:#d92b1c; }
+  .mat-qty.low { color:var(--danger); }
   .mat-btns { display:flex; gap:4px; }
   .mat-btn { width:30px; height:26px; border:1px solid var(--border); background:var(--white); cursor:pointer; font-size:16px; line-height:1; color:var(--ink); font-family:var(--font-body); }
   .mat-btn:hover { background:var(--ink); color:var(--white); border-color:var(--ink); }
   .mat-btn:disabled { opacity:.3; cursor:default; background:var(--white); color:var(--ink); border-color:var(--border); }
   .mat-del { border:none; background:none; color:var(--muted); cursor:pointer; font-size:16px; margin-left:6px; padding:0 4px; }
-  .mat-del:hover { color:var(--accent); }
+  .mat-del:hover { color:var(--danger); }
   .mat-add { padding:10px 18px; border-top:1px solid var(--border); }
   .mat-add-btn { border:1px dashed var(--border); background:none; padding:7px 12px; cursor:pointer; font-family:var(--font-body); font-size:13px; color:var(--muted); }
   .mat-add-btn:hover { border-color:var(--ink); color:var(--ink); }
@@ -144,8 +151,8 @@
   .mat-add-ok { border:none; background:var(--ink); color:#fff; padding:8px 14px; cursor:pointer; font-family:var(--font-body); font-size:13px; }
   .mat-add-cancel { border:none; background:none; color:var(--muted); cursor:pointer; font-size:13px; }
   .mat-btn { width:34px; height:30px; font-size:18px; font-weight:700; }
-  .mat-plus { background:#f57c00; border-color:#f57c00; color:#fff; }
-  .mat-plus:hover { background:#d96a00; border-color:#d96a00; color:#fff; }
+  .mat-plus { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .mat-plus:hover { background:var(--accent-dark); border-color:var(--accent-dark); color:#fff; }
   @media (max-width:680px){
     .mat-na { display:none !important; }
       .mat-total { display:none; }
@@ -459,6 +466,6 @@ MCOL.onSnapshot(snap => {
   document.getElementById('mat-list').innerHTML = '<div class="loading-state">Erreur de chargement : '+err.message+'</div>';
 });
 </script>
-<script src="notifs.js?v=3"></script>
+<script src="notifs.js?v=4"></script>
 </body>
 </html>

@@ -32,8 +32,8 @@
   function showPopup(d) {
     if (!popupOn()) return;
     var el = document.createElement('div');
-    el.style.cssText = 'position:fixed;top:70px;right:20px;z-index:9999;max-width:340px;background:#0f0e0d;color:#fff;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);border-left:4px solid #e84c2b;cursor:pointer;font-family:var(--font-body);';
-    el.innerHTML = '<div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:#e84c2b;margin-bottom:4px;">NOUVELLE COMMANDE</div>' +
+    el.style.cssText = 'position:fixed;top:70px;right:20px;z-index:9999;max-width:340px;background:#0f0e0d;color:#fff;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);border-left:4px solid #0d9b91;cursor:pointer;font-family:var(--font-body);';
+    el.innerHTML = '<div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:#3ccfc3;margin-bottom:4px;">NOUVELLE COMMANDE</div>' +
       '<div style="font-weight:700;font-size:15px;">' + esc(d.commande || '') + ' · ' + esc(d.client || '') + '</div>' +
       '<div style="font-size:12px;color:#bdb8ae;margin-top:3px;">Créée par ' + esc(d.createur || '—') + '</div>' +
       '<button style="position:absolute;top:6px;right:8px;background:none;border:none;color:#bdb8ae;font-size:18px;cursor:pointer;" aria-label="Fermer">×</button>';

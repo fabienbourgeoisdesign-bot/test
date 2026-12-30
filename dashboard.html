@@ -6,15 +6,22 @@
   <title>PrintFlow — Tableau de bord</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="printflow.css?v=4">
+  <link rel="stylesheet" href="printflow.css?v=5">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f0e0d">
+  <meta name="apple-mobile-web-app-title" content="PrintFlow">
+  <meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 
 <!-- ══ SIDEBAR ══ -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-sq"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 011 1v3H4V5a1 1 0 011-1zm-1 6h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1V10zm4 3v2h2v-2H8zm4 0v2h2v-2h-2z"/></svg></div>
-    <span class="logo-name">Print<em>Flow</em></span>
+    <svg class="logo-mark" viewBox="0 0 64 64" role="img" aria-label="PrintFlow"><path d="M14 2v8M2 14h8M50 2v8M62 14h-8M14 62v-8M2 50h8M50 62v-8M62 50h-8" stroke="#f5f0e8" stroke-width="3" fill="none"/><rect x="14" y="14" width="36" height="36" fill="#0d9b91"/><path d="M26 43V22h8a6.5 6.5 0 0 1 0 13h-8" stroke="#f5f0e8" stroke-width="5" fill="none"/></svg>
+    <span class="logo-name">PrintFlow</span>
   </div>
   <nav class="sidebar-nav">
     <div class="nav-section">Navigation</div>
@@ -210,11 +217,11 @@
     </div>
     <div class="modal-body">
       <p style="font-size:13px;color:var(--muted);line-height:1.6;">Supprimer le BPI <strong id="confirm-bpi-label" style="color:var(--ink);"></strong> ?</p>
-      <p style="margin-top:12px;padding:8px 12px;background:#fde8e4;font-family:var(--font-mono);font-size:11px;color:var(--accent);">⚠ Cette action est irréversible.</p>
+      <p style="margin-top:12px;padding:8px 12px;background:var(--danger-tint);font-family:var(--font-mono);font-size:11px;color:var(--danger);">⚠ Cette action est irréversible.</p>
     </div>
     <div class="modal-foot">
       <button class="btn-secondary" onclick="closeModal('overlay-confirm-bpi')">Annuler</button>
-      <button class="btn-primary" style="background:var(--accent);border-color:var(--accent);" onclick="confirmDeleteBPI()">
+      <button class="btn-primary" style="background:var(--danger);border-color:var(--danger);" onclick="confirmDeleteBPI()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
         Supprimer le BPI
       </button>
@@ -236,13 +243,13 @@
         Vous allez supprimer la demande<br>
         <strong id="confirm-label" style="color:var(--ink);font-size:15px;font-family:var(--font-title);font-weight:700;"></strong>
       </p>
-      <p style="margin-top:12px;padding:8px 12px;background:#fde8e4;font-family:var(--font-mono);font-size:11px;color:var(--accent);">
+      <p style="margin-top:12px;padding:8px 12px;background:var(--danger-tint);font-family:var(--font-mono);font-size:11px;color:var(--danger);">
         ⚠ Cette action est irréversible.
       </p>
     </div>
     <div class="modal-foot">
       <button class="btn-secondary" onclick="closeModal('overlay-confirm')">Annuler</button>
-      <button class="btn-primary" style="background:var(--accent);border-color:var(--accent);" onclick="confirmDelete()">
+      <button class="btn-primary" style="background:var(--danger);border-color:var(--danger);" onclick="confirmDelete()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
         Supprimer définitivement
       </button>
@@ -909,7 +916,7 @@ function cardHTML(d) {
       <div class="col">
         <div class="col-title">
           Bons pour impression
-          <span style="color:var(--accent)">${bpis.length} BPI</span>
+          <span style="color:var(--accent-dark)">${bpis.length} BPI</span>
         </div>
         <div class="bpi-list">
           ${bpis.map((b,i) => bpiHTML(b, i, d.id, isBrouillon, d.statut)).join('')}
@@ -1007,8 +1014,8 @@ function bpiHTML(b, i, demandeId, isBrouillon, statut) {
   </div>
   ${b.commentaire ? `<div class="bpi-comment"><strong>Commentaire</strong>${esc(b.commentaire)}</div>` : ''}
   ${b.lien ? `<div style="margin-top:8px;padding:6px 10px;border:1px solid var(--border);background:var(--paper);font-size:12px;display:flex;align-items:center;gap:8px;">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;flex-shrink:0;color:var(--blue)"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
-    <a href="${esc(b.lien)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;font-family:var(--font-mono);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Lien des fichiers</a>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;flex-shrink:0;color:var(--accent-dark)"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+    <a href="${esc(b.lien)}" target="_blank" rel="noopener" style="color:var(--accent-dark);text-decoration:none;font-family:var(--font-mono);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Lien des fichiers</a>
     <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${esc(b.lien.replace(/^https?:\/\//,'').slice(0,40))}${b.lien.length>47?'…':''}</span>
   </div>` : ''}
   ${imgs.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">` +
@@ -1158,8 +1165,8 @@ function onClientInput() {
   if (!exactMatch && q.length > 1) {
     html += `
       <div onclick="selectClient('${esc(document.getElementById('d-client').value.trim())}')"
-           style="padding:9px 12px;cursor:pointer;font-size:13px;color:var(--blue);display:flex;align-items:center;gap:8px;background:#edf2fd;"
-           onmouseover="this.style.background='#dce8fd'" onmouseout="this.style.background='#edf2fd'">
+           style="padding:9px 12px;cursor:pointer;font-size:13px;color:var(--accent-dark);display:flex;align-items:center;gap:8px;background:var(--accent-tint);"
+           onmouseover="this.style.background='#d2ecea'" onmouseout="this.style.background='var(--accent-tint)'">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;flex-shrink:0;"><path d="M12 5v14M5 12h14"/></svg>
         Créer "${esc(document.getElementById('d-client').value.trim())}"
       </div>`;
@@ -1734,7 +1741,7 @@ function renderPreviews() {
     <div style="position:relative;width:80px;height:80px;flex-shrink:0;">
       <img src="${src}" style="width:80px;height:80px;object-fit:cover;border:1px solid var(--border);display:block;"/>
       ${isPdf ? `<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(43,109,232,.85);color:white;font-family:var(--font-mono);font-size:8px;text-align:center;padding:2px 0;">PDF</div>` : ''}
-      <button onclick="removeVisuel(${i})" style="position:absolute;top:2px;right:2px;width:18px;height:18px;background:var(--accent);color:white;border:none;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1;" title="Supprimer">×</button>
+      <button onclick="removeVisuel(${i})" style="position:absolute;top:2px;right:2px;width:18px;height:18px;background:var(--danger);color:white;border:none;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1;" title="Supprimer">×</button>
     </div>`;
   }).join('');
 }
@@ -2244,6 +2251,6 @@ function openFromNotif(demandeId) {
 }
 
 </script>
-<script src="notifs.js?v=3"></script>
+<script src="notifs.js?v=4"></script>
 </body>
 </html>
