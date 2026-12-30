@@ -182,9 +182,16 @@ function setFbStatus(ok, label) {
   document.getElementById('fb-label').textContent = label;
 }
 
+/* ── Utilitaires ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
 /* ── Catalogue des matières ── */
 const EPAISSEURS = [1, 2, 3, 5, 10, 19];
-const CATALOGUE = [
+const CATALOGUE_BASE = [
   { nom: 'PVC',       variantes: ['Noir', 'Blanc'] },
   { nom: 'PMMA',      variantes: ['Noir', 'Blanc'] },
   { nom: 'Dibond',    variantes: ['Standard', 'Magnétique'] },
@@ -198,7 +205,14 @@ function slug(s) {
 function docId(mat, v, ep) { return slug(mat)+'_'+slug(v)+'_'+ep; }
 
 let STOCK = {};   // docId -> quantité
-let CUSTOM = [];  // variantes ajoutées : {id, matiere, variante}
+let CUSTOM = [];
+let CUSTOM_MAT = [];  // matières ajoutées : {id, nom}
+const MLCOL = DB.collection('matieres_liste');
+function allMatieres() {
+  const out = [...CATALOGUE_BASE];
+  CUSTOM_MAT.forEach(c => { if (!out.some(m => slug(m.nom) === slug(c.nom))) out.push({ nom: c.nom, variantes: [], custom: true }); });
+  return out;
+}  // variantes ajoutées : {id, matiere, variante}
 const VCOL = DB.collection('matieres_variantes');
 
 function variantesDe(m) {
@@ -216,7 +230,7 @@ function qty(mat, v, ep) { return STOCK[docId(mat, v, ep)] || 0; }
 function render() {
   if (document.activeElement && document.activeElement.classList.contains('mat-add-input')) return;
   let grand = 0;
-  const html = CATALOGUE.map(m => {
+  const html = allMatieres().map(m => {
     let total = 0;
     const rows = variantesDe(m).map(v => {
       const cells = EPAISSEURS.map(ep => {
@@ -237,7 +251,7 @@ function render() {
     }).join('');
     grand += total;
     return `<div class="mat-card">
-      <div class="mat-head"><div class="mat-name">${m.nom}</div><div class="mat-total">${total} plaque${total>1?'s':''}</div></div>
+      <div class="mat-head"><div class="mat-name">${m.nom}${m.custom ? `<button class="mat-del" title="Supprimer cette matière" onclick="removeMatiere('${m.nom}')">×</button>` : ''}</div><div class="mat-total">${total} plaque${total>1?'s':''}</div></div>
       <div class="mat-scroll"><table class="mat-table">
         <thead><tr><th></th>${EPAISSEURS.map(e=>`<th>${e} mm</th>`).join('')}</tr></thead>
         <tbody>${rows}</tbody>
@@ -246,14 +260,16 @@ function render() {
         <button class="mat-add-btn" onclick="showAdd('${m.nom}')">+ Ajouter une ligne (couleur, type…)</button>
       </div></div>`;
   }).join('');
-  document.getElementById('mat-list').innerHTML = html;
+  document.getElementById('mat-list').innerHTML = html +
+    `<div class="mat-add" id="add-matiere" style="border:1px solid var(--border);background:var(--white);">
+      <button class="mat-add-btn" onclick="showAddMatiere()">+ Ajouter une matière</button></div>`;
   document.getElementById('count-lbl').textContent = grand + ' plaque' + (grand>1?'s':'') + ' en stock';
 }
 
 /* ── Actions ── */
 function meta(id) {
   const [ms, vs, ep] = id.split('_');
-  for (const m of CATALOGUE) {
+  for (const m of allMatieres()) {
     if (slug(m.nom) !== ms) continue;
     for (const v of variantesDe(m)) if (slug(v) === vs) return { matiere: m.nom, variante: v, epaisseur: Number(ep) };
   }
@@ -278,6 +294,44 @@ function setQty(id, val) {
     .catch(e => { showToast('Erreur : ' + e.message); });
 }
 
+/* ── Ajouter / supprimer une matière ── */
+function showAddMatiere() {
+  document.getElementById('add-matiere').innerHTML = `<div class="mat-add-form">
+    <input class="mat-add-input" id="in-matiere" placeholder="Ex : Forex" maxlength="30"
+           onkeydown="if(event.key==='Enter')addMatiere();if(event.key==='Escape')render()"/>
+    <button class="mat-add-ok" onclick="addMatiere()">Ajouter</button>
+    <button class="mat-add-cancel" onclick="document.activeElement.blur();render()">Annuler</button></div>`;
+  document.getElementById('in-matiere').focus();
+}
+
+function addMatiere() {
+  const input = document.getElementById('in-matiere');
+  let nom = (input.value || '').replace(/['"\\<>`]/g, '').trim();
+  if (!nom) { input.focus(); return; }
+  nom = nom.charAt(0).toUpperCase() + nom.slice(1);
+  if (allMatieres().some(m => slug(m.nom) === slug(nom))) { showToast('Cette matière existe déjà'); return; }
+  const batch = DB.batch();
+  const now = new Date().toISOString();
+  batch.set(MLCOL.doc(slug(nom)), { nom, par: ME.name || '', maj: now });
+  batch.set(VCOL.doc(slug(nom) + '_standard'), { matiere: nom, variante: 'Standard', par: ME.name || '', maj: now });
+  batch.commit().then(() => showToast(nom + ' ajouté')).catch(e => showToast('Erreur : ' + e.message));
+  input.blur();
+}
+
+function removeMatiere(nom) {
+  const vars = CUSTOM.filter(c => c.matiere === nom).map(c => c.variante);
+  const total = vars.reduce((t, v) => t + EPAISSEURS.reduce((a, ep) => a + qty(nom, v, ep), 0), 0);
+  const msg = total > 0 ? `Supprimer la matière « ${nom} » ? ${total} plaque(s) en stock seront effacées.` : `Supprimer la matière « ${nom} » ?`;
+  if (!confirm(msg)) return;
+  const batch = DB.batch();
+  batch.delete(MLCOL.doc(slug(nom)));
+  vars.forEach(v => {
+    batch.delete(VCOL.doc(slug(nom) + '_' + slug(v)));
+    EPAISSEURS.forEach(ep => batch.delete(MCOL.doc(docId(nom, v, ep))));
+  });
+  batch.commit().then(() => showToast('Matière supprimée')).catch(e => showToast('Erreur : ' + e.message));
+}
+
 /* ── Ajouter / supprimer une ligne ── */
 function showAdd(matiere) {
   const box = document.getElementById('add-' + slug(matiere));
@@ -294,7 +348,7 @@ function addVariante(matiere) {
   let nom = (input.value || '').trim();
   if (!nom) { input.focus(); return; }
   nom = nom.charAt(0).toUpperCase() + nom.slice(1);
-  const m = CATALOGUE.find(x => x.nom === matiere);
+  const m = allMatieres().find(x => x.nom === matiere);
   if (variantesDe(m).some(v => slug(v) === slug(nom))) { showToast('Cette ligne existe déjà'); return; }
   VCOL.doc(slug(matiere) + '_' + slug(nom)).set({ matiere, variante: nom, par: ME.name || '', maj: new Date().toISOString() })
     .then(() => showToast(matiere + ' ' + nom + ' ajouté'))
@@ -303,7 +357,7 @@ function addVariante(matiere) {
 }
 
 function removeVariante(matiere, variante) {
-  const m = CATALOGUE.find(x => x.nom === matiere);
+  const m = allMatieres().find(x => x.nom === matiere);
   const total = EPAISSEURS.reduce((t, ep) => t + qty(matiere, variante, ep), 0);
   const msg = total > 0
     ? `Supprimer « ${matiere} ${variante} » ? ${total} plaque(s) en stock seront effacées.`
@@ -316,6 +370,11 @@ function removeVariante(matiere, variante) {
 }
 
 /* ── Temps réel ── */
+MLCOL.onSnapshot(snap => {
+  CUSTOM_MAT = [];
+  snap.forEach(d => { const x = d.data(); if (x.nom) CUSTOM_MAT.push({ id: d.id, nom: x.nom }); });
+  render();
+});
 VCOL.onSnapshot(snap => {
   CUSTOM = [];
   snap.forEach(d => { const x = d.data(); if (x.matiere && x.variante) CUSTOM.push({ id: d.id, matiere: x.matiere, variante: x.variante }); });
