@@ -107,73 +107,47 @@
 </nav>
 
 <style>
-  .mat-card { background:var(--white); border:1px solid var(--border); margin-bottom:18px; }
-  .mat-head { display:flex; align-items:baseline; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); }
-  .mat-name { font-family:var(--font-title); font-weight:800; font-size:18px; }
-  .mat-total { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
-  .mat-scroll { overflow-x:auto; }
-  .mat-table { width:100%; border-collapse:collapse; min-width:560px; }
-  .mat-table th { font-family:var(--font-mono); font-size:11px; font-weight:500; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:10px 8px; text-align:center; border-bottom:1px solid var(--border); }
-  .mat-table th:first-child, .mat-table td:first-child { text-align:left; padding-left:18px; width:130px; }
-  .mat-table td { padding:10px 6px; text-align:center; border-bottom:1px solid var(--border); }
-  .mat-table tr:last-child td { border-bottom:none; }
-  .mat-var { font-weight:600; font-size:14px; }
-  .mat-cell { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
-  .mat-qty { width:52px; text-align:center; font-family:var(--font-title); font-weight:800; font-size:20px; border:1px solid transparent; background:transparent; padding:2px 0; color:var(--ink); }
-  .mat-qty:hover, .mat-qty:focus { border-color:var(--border); background:var(--paper); outline:none; }
-  .mat-head { cursor:pointer; user-select:none; align-items:center; background:#faf7f1; }
-  .mat-head:hover { background:#f3eee3; }
-  .mat-head-r { display:flex; align-items:center; gap:12px; }
-  .mat-chev { width:16px; height:16px; transition:transform .15s; color:var(--muted); }
+  .mat-card { margin-bottom:26px; scroll-margin-top:80px; }
+  .mat-head { display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--ink); }
+  .mat-toggle { flex:1; display:flex; align-items:baseline; gap:12px; min-height:44px; padding:6px 0; background:none; border:none; cursor:pointer; text-align:left; color:var(--ink); }
+  .mat-toggle:focus-visible, .mat-tile button:focus-visible, .mat-qty:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .mat-name { font-family:var(--font-title); font-weight:800; font-size:22px; letter-spacing:-0.02em; }
+  .mat-total { font-family:var(--font-mono); font-size:12px; color:#5f5a52; }
+  .mat-chev { width:18px; height:18px; margin-left:auto; align-self:center; transition:transform .15s; color:var(--ink); }
   .mat-card.closed .mat-chev { transform:rotate(-90deg); }
-  .mat-card.closed .mat-scroll, .mat-card.closed .mat-add { display:none; }
-  .mat-card.closed .mat-head { border-bottom:none; }
-  .mat-table { table-layout:fixed; }
-  .mat-table th:first-child, .mat-table td:first-child { width:150px; }
-  .mat-table tbody tr:hover { background:#fcfaf6; }
-  .mat-table td { vertical-align:middle; }
-  .mat-card { scroll-margin-top:130px; }
-  .mat-multi { display:flex; gap:14px; justify-content:center; }
-  .mat-size { font-family:var(--font-mono); font-size:10px; color:var(--muted); white-space:nowrap; }
-  .mat-na { color:#c9c4ba; }
+  .mat-card.closed .mat-body { display:none; }
+  .mat-card.closed .mat-head { border-bottom-color:var(--border); }
+  .mat-body { padding-top:14px; display:flex; flex-direction:column; gap:14px; }
+  .mat-group-head { display:flex; align-items:center; gap:4px; margin-bottom:8px; }
+  .mat-var { font-size:15px; font-weight:700; color:var(--accent-dark); }
+  .mat-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:10px; }
+  .mat-tile { background:var(--white); border:1px solid var(--border); display:flex; flex-direction:column; }
+  .mat-tile-top { padding:10px 12px 0; min-height:40px; display:flex; flex-direction:column; gap:1px; }
+  .mat-ep { font-size:15px; font-weight:700; }
+  .mat-size { font-family:var(--font-mono); font-size:12px; color:#5f5a52; white-space:nowrap; }
+  .mat-qty { width:100%; box-sizing:border-box; padding:2px 12px 8px; border:none; background:transparent; font-family:var(--font-title); font-weight:800; font-size:38px; line-height:1.1; letter-spacing:-0.03em; color:var(--ink); -moz-appearance:textfield; appearance:textfield; }
+  .mat-qty::-webkit-outer-spin-button, .mat-qty::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
   .mat-qty.low { color:var(--danger); }
-  .mat-btns { display:flex; gap:4px; }
-  .mat-btn { width:30px; height:26px; border:1px solid var(--border); background:var(--white); cursor:pointer; font-size:16px; line-height:1; color:var(--ink); font-family:var(--font-body); }
-  .mat-btn:hover { background:var(--ink); color:var(--white); border-color:var(--ink); }
-  .mat-btn:disabled { opacity:.3; cursor:default; background:var(--white); color:var(--ink); border-color:var(--border); }
-  .mat-del { border:none; background:none; color:var(--muted); cursor:pointer; font-size:16px; margin-left:6px; padding:0 4px; }
+  .mat-btns { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--border); }
+  .mat-btn { height:44px; border:none; background:var(--white); color:var(--ink); font-size:22px; line-height:1; cursor:pointer; font-family:var(--font-body); }
+  .mat-btn:first-child { border-right:1px solid var(--border); }
+  .mat-btn:hover { background:var(--paper); }
+  .mat-btn:disabled { opacity:.35; cursor:default; background:var(--white); }
+  .mat-plus { background:var(--accent-dark); color:#fff; }
+  .mat-plus:hover { background:#086a63; }
+  .mat-del { border:none; background:none; color:#5f5a52; cursor:pointer; font-size:18px; min-width:32px; min-height:32px; }
   .mat-del:hover { color:var(--danger); }
-  .mat-add { padding:10px 18px; border-top:1px solid var(--border); }
-  .mat-add-btn { border:1px dashed var(--border); background:none; padding:7px 12px; cursor:pointer; font-family:var(--font-body); font-size:13px; color:var(--muted); }
+  .mat-add-btn { border:1px dashed #b8b2a6; background:none; min-height:44px; padding:0 14px; cursor:pointer; font-family:var(--font-body); font-size:14px; color:#5f5a52; }
   .mat-add-btn:hover { border-color:var(--ink); color:var(--ink); }
   .mat-add-form { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .mat-add-input { border:1px solid var(--ink); padding:7px 10px; font-family:var(--font-body); font-size:14px; min-width:180px; }
-  .mat-add-ok { border:none; background:var(--ink); color:#fff; padding:8px 14px; cursor:pointer; font-family:var(--font-body); font-size:13px; }
-  .mat-add-cancel { border:none; background:none; color:var(--muted); cursor:pointer; font-size:13px; }
-  .mat-btn { width:34px; height:30px; font-size:18px; font-weight:700; }
-  .mat-plus { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .mat-plus:hover { background:var(--accent-dark); border-color:var(--accent-dark); color:#fff; }
+  .mat-add-input { border:1px solid var(--ink); padding:10px 12px; font-family:var(--font-body); font-size:16px; min-width:180px; }
+  .mat-add-ok { border:none; background:var(--ink); color:#fff; min-height:44px; padding:0 16px; cursor:pointer; font-family:var(--font-body); font-size:14px; }
+  .mat-add-cancel { border:none; background:none; color:#5f5a52; cursor:pointer; font-size:14px; min-height:44px; }
   @media (max-width:680px){
-    .mat-na { display:none !important; }
-      .mat-total { display:none; }
-    .mat-multi { flex-direction:column; align-items:center; gap:10px; }
-    .mat-table td:has(.mat-multi .mat-size) { width:100% !important; }
-    .mat-table td:has(.mat-multi .mat-size) .mat-multi { flex-direction:row; justify-content:flex-start; gap:24px; }
-    .mat-scroll { overflow-x:visible; }
-    .mat-table { min-width:0; }
-    .mat-table thead { display:none; }
-    .mat-table, .mat-table tbody { display:block; }
-    .mat-table tr { display:block; padding:12px 12px 6px; border-bottom:1px solid var(--border); }
-    .mat-table tr:last-child { border-bottom:none; }
-    .mat-table td:first-child { display:block; width:auto; padding:0 0 6px; border:none; font-size:16px; }
-    .mat-table td:not(:first-child) { display:inline-block; width:33.33%; box-sizing:border-box; padding:8px 2px; border:none; vertical-align:top; }
-    .mat-table td:not(:first-child)::before { content:attr(data-ep); display:block; font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
-    .mat-btn { width:42px; height:38px; font-size:22px; }
-    .mat-qty { width:60px; font-size:20px; }
-    .mat-head { padding:12px 14px; }
-    .mat-add { padding:12px 14px; }
-    .mat-add-input { flex:1 1 100%; font-size:16px; }
-    .mat-add-btn { width:100%; padding:11px; font-size:14px; }
+    .mat-tiles { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
+    .mat-qty { font-size:32px; }
+    .mat-add-input { flex:1 1 100%; }
+    .mat-add-btn { width:100%; }
   }
 </style>
 
@@ -277,6 +251,8 @@ function toggleMat(k) {
   try { localStorage.setItem('pf_mat_closed', JSON.stringify([...CLOSED])); } catch (e) {}
   const el = document.getElementById('mat-' + k);
   if (el) el.classList.toggle('closed', CLOSED.has(k));
+  const tg = document.getElementById('tog-' + k);
+  if (tg) tg.setAttribute('aria-expanded', CLOSED.has(k) ? 'false' : 'true');
 }
 function goMat(k) {
   if (CLOSED.has(k)) toggleMat(k);
@@ -287,50 +263,52 @@ function goMat(k) {
 /* ── Rendu ── */
 function render() {
   if (document.activeElement && document.activeElement.classList.contains('mat-add-input')) return;
-  let grand = 0, lowAll = 0;
+  let grand = 0;
   const html = allMatieres().map(m => {
-    let total = 0, low = 0;
-    const rows = variantesDe(m).map(v => {
-      const mine = epsFor(m, v);
-      const cells = eps(m).map(ep => {
-        if (!mine.includes(ep)) return `<td data-ep="${ep} mm" class="mat-na">—</td>`;
+    let total = 0;
+    const k = slug(m.nom);
+    const groups = variantesDe(m).map(v => {
+      const tiles = epsFor(m, v).map(ep => {
         const tl = taillesFor(m, ep) || [null];
-        const inner = tl.map((taille, k) => {
-          const id = sizeId(docId(m.nom, v, ep), k);
+        return tl.map((taille, i) => {
+          const id = sizeId(docId(m.nom, v, ep), i);
           const q = STOCK[id] || 0;
-          total += q; if (q <= 5) low++;
-          const lbl = taille ? `<div class="mat-size">${taille}</div>` : '';
-          return `<div class="mat-cell">${lbl}
+          total += q;
+          return `<div class="mat-tile">
+            <div class="mat-tile-top"><span class="mat-ep">${ep} mm</span>${taille ? `<span class="mat-size">${taille}</span>` : ''}</div>
             <input class="mat-qty ${q<=5?'low':''}" type="number" min="0" inputmode="numeric" value="${q}"
-                   onchange="setQty('${id}', this.value)" onfocus="this.select()" aria-label="${m.nom} ${v} ${ep} mm ${taille||''}"/>
+                   onchange="setQty('${id}', this.value)" onfocus="this.select()" aria-label="${m.nom} ${v} ${ep} mm ${taille||''}, quantité"/>
             <div class="mat-btns">
               <button class="mat-btn" onclick="addQty('${id}', -1)" ${q===0?'disabled':''} aria-label="Retirer une plaque">−</button>
               <button class="mat-btn mat-plus" onclick="addQty('${id}', 1)" aria-label="Ajouter une plaque">+</button>
             </div></div>`;
         }).join('');
-        return `<td data-ep="${ep} mm"><div class="mat-multi">${inner}</div></td>`;
       }).join('');
       const del = isCustom(m, v)
-        ? `<button class="mat-del" title="Supprimer cette ligne" onclick="removeVariante('${m.nom}','${v.replace(/'/g,"\\'")}')">×</button>` : '';
-      return `<tr><td><span class="mat-var">${v}</span>${del}</td>${cells}</tr>`;
+        ? `<button class="mat-del" title="Supprimer cette ligne" aria-label="Supprimer la ligne ${v}" onclick="removeVariante('${m.nom}','${v.replace(/'/g,"\\'")}')">×</button>` : '';
+      return `<div class="mat-group"><div class="mat-group-head"><span class="mat-var">${v}</span>${del}</div>
+        <div class="mat-tiles">${tiles}</div></div>`;
     }).join('');
-    grand += total; lowAll += low;
-    return `<div class="mat-card ${CLOSED.has(slug(m.nom)) ? 'closed' : ''}" id="mat-${slug(m.nom)}">
-      <div class="mat-head" onclick="toggleMat('${slug(m.nom)}')">
-        <div class="mat-name">${m.nom}${m.custom ? `<button class="mat-del" title="Supprimer cette matière" onclick="event.stopPropagation();removeMatiere('${m.nom}')">×</button>` : ''}</div>
-        <div class="mat-head-r">
+    grand += total;
+    const closed = CLOSED.has(k);
+    return `<section class="mat-card ${closed ? 'closed' : ''}" id="mat-${k}">
+      <div class="mat-head">
+        <button class="mat-toggle" id="tog-${k}" onclick="toggleMat('${k}')" aria-expanded="${closed ? 'false' : 'true'}" aria-controls="body-${k}">
+          <span class="mat-name">${m.nom}</span>
           <span class="mat-total">${total} plaque${total>1?'s':''}</span>
-          <svg class="mat-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></div></div>
-      <div class="mat-scroll"><table class="mat-table">
-        <thead><tr><th></th>${eps(m).map(e=>`<th>${e} mm</th>`).join('')}</tr></thead>
-        <tbody>${rows}</tbody>
-      </table></div>
-      <div class="mat-add" id="add-${slug(m.nom)}">
-        <button class="mat-add-btn" onclick="showAdd('${m.nom}')">+ Ajouter une ligne (couleur, type…)</button>
-      </div></div>`;
+          <svg class="mat-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        ${m.custom ? `<button class="mat-del" title="Supprimer cette matière" aria-label="Supprimer la matière ${m.nom}" onclick="removeMatiere('${m.nom}')">×</button>` : ''}
+      </div>
+      <div class="mat-body" id="body-${k}">
+        ${groups}
+        <div class="mat-add" id="add-${k}">
+          <button class="mat-add-btn" onclick="showAdd('${m.nom}')">+ Ajouter une ligne (couleur, type…)</button>
+        </div>
+      </div></section>`;
   }).join('');
   document.getElementById('mat-list').innerHTML = html +
-    `<div class="mat-add" id="add-matiere" style="border:1px solid var(--border);background:var(--white);">
+    `<div class="mat-add" id="add-matiere">
       <button class="mat-add-btn" onclick="showAddMatiere()">+ Ajouter une matière</button></div>`;
   document.getElementById('count-lbl').textContent = grand + ' plaque' + (grand>1?'s':'') + ' en stock';
 }
