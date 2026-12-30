@@ -382,6 +382,7 @@ function addMatiere() {
   batch.set(VCOL.doc(slug(nom) + '_standard'), { matiere: nom, variante: 'Standard', par: ME.name || '', maj: now });
   batch.commit().then(() => showToast(nom + ' ajouté')).catch(e => showToast('Erreur : ' + e.message));
   input.blur();
+  render();
 }
 
 function removeMatiere(nom) {
@@ -420,6 +421,7 @@ function addVariante(matiere) {
     .then(() => showToast(matiere + ' ' + nom + ' ajouté'))
     .catch(e => showToast('Erreur : ' + e.message));
   input.blur();
+  render();
 }
 
 function removeVariante(matiere, variante) {

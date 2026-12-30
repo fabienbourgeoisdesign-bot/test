@@ -829,7 +829,23 @@ function renderList() {
     html += `</div>`;
   }
 
+  /* Conserver les cartes ouvertes et les messages en cours de saisie */
+  const openIds = [...container.querySelectorAll('.card-body.open')].map(el => el.id.slice(5));
+  const drafts = {};
+  container.querySelectorAll('[id^="cinp-"]').forEach(el => { if (el.value) drafts[el.id] = el.value; });
+  const focusId = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('cinp-') ? document.activeElement.id : null;
+
   container.innerHTML = html;
+
+  openIds.forEach(id => {
+    const body = document.getElementById('body-' + id), chev = document.getElementById('chev-' + id);
+    if (body) body.classList.add('open');
+    if (chev) chev.classList.add('open');
+    const chat = document.getElementById('chat-' + id);
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  });
+  Object.keys(drafts).forEach(k => { const el = document.getElementById(k); if (el) el.value = drafts[k]; });
+  if (focusId) { const el = document.getElementById(focusId); if (el) el.focus(); }
 }
 
 function goPage(n) {
@@ -1486,11 +1502,12 @@ function onProduitChange() {
 function onPapierChange() {
   const papier = document.getElementById('b-papier').value;
   /* Pelliculage : 300gr ou 350gr */
-  const canPelliculage = /\b3[05][0-9]gr\b/.test(papier) || papier.includes('300') || papier.includes('350');
+  const gram = (papier.match(/(\d{2,3})\s*gr/) || [])[1] || '';
+  const canPelliculage = gram === '300' || gram === '350';
   document.getElementById('ff-pelliculage').style.display = canPelliculage ? '' : 'none';
   if (!canPelliculage) document.getElementById('b-pelliculage').value = '';
   /* Plastification : 170gr ou 250gr */
-  const canPlastif = papier.includes('170') || papier.includes('250');
+  const canPlastif = gram === '170' || gram === '250';
   document.getElementById('ff-plastification-petit').style.display = canPlastif ? '' : 'none';
   if (!canPlastif) document.getElementById('b-plastification-petit').value = '';
 }

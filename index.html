@@ -74,7 +74,7 @@
     <div class="login-sub">Entrez vos identifiants pour accéder au tableau de bord.</div>
     <div class="login-field">
       <label>Identifiant</label>
-      <input type="text" id="u" placeholder="admin" autocomplete="username"/>
+      <input type="text" id="u" placeholder="admin" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"/>
     </div>
     <div class="login-field">
       <label>Mot de passe</label>
@@ -127,7 +127,7 @@
   }
 
   async function login() {
-    const u = document.getElementById('u').value.trim();
+    const u = document.getElementById('u').value.trim().toLowerCase();
     const p = document.getElementById('p').value.trim();
     document.getElementById('err').classList.remove('show');
     if (!u || !p) { document.getElementById('err').classList.add('show'); return; }
