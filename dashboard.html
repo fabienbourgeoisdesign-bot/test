@@ -6,7 +6,7 @@
   <title>PrintFlow — Tableau de bord</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="printflow.css">
+  <link rel="stylesheet" href="printflow.css?v=3">
 </head>
 <body>
 
@@ -856,6 +856,7 @@ function cardHTML(d) {
       <div class="card-num">${esc(d.commande||'—')}</div>
       <div class="card-client">${esc(d.client)}</div>
       <div class="card-info">Livraison ${liv} · ${EXPEDITIONS[d.expedition]||'—'} · ${esc(d.createur)}</div>
+      <div class="card-bpi-m ${bpis.length === 0 ? 'zero' : ''}"><b>${bpis.length}</b> BPI</div>
     </div>
     <div class="card-right">
       <span class="pill pill-${d.statut}">${STATUTS[d.statut]}</span>

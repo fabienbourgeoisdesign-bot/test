@@ -395,6 +395,9 @@ a { color: inherit; }
   white-space: nowrap;
 }
 .bpi-badge b { font-size: 13px; font-weight: 800; }
+.card-bpi-m { display: none; font-family: var(--font-mono); font-size: 11px; color: var(--ink); margin-top: 3px; }
+.card-bpi-m b { font-weight: 800; font-size: 12px; }
+.card-bpi-m.zero { color: var(--muted); }
 .bpi-badge.zero { color: var(--muted); border-color: var(--border); background: transparent; font-weight: 500; }
 .bpi-badge svg { width: 11px; height: 11px; }
 
@@ -1521,8 +1524,8 @@ a { color: inherit; }
 
   /* Pills et badges plus compacts */
   .card-right { gap: 5px; }
-  .bpi-badge  { padding: 2px 6px; font-size: 10px; }
-  .bpi-badge b { font-size: 12px; }
+  .bpi-badge  { display: none; }
+  .card-bpi-m { display: block; }
 
   /* Corps de carte */
   .card-body.open .card-cols { grid-template-columns: 1fr; }
