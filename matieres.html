@@ -114,15 +114,9 @@
   .mat-cell { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
   .mat-qty { width:52px; text-align:center; font-family:var(--font-title); font-weight:800; font-size:20px; border:1px solid transparent; background:transparent; padding:2px 0; color:var(--ink); }
   .mat-qty:hover, .mat-qty:focus { border-color:var(--border); background:var(--paper); outline:none; }
-  .mat-nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; position:sticky; top:58px; z-index:20; background:var(--paper); padding:8px 0; }
-  .mat-chip { display:inline-flex; align-items:center; gap:7px; padding:7px 12px; background:var(--white); border:1px solid var(--border); cursor:pointer; font-family:var(--font-body); font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; }
-  .mat-chip:hover { border-color:var(--ink); }
-  .mat-chip b { font-family:var(--font-mono); font-weight:500; font-size:12px; color:var(--muted); }
-  .mat-chip i { font-style:normal; font-family:var(--font-mono); font-size:11px; color:#fff; background:#d92b1c; padding:1px 6px; border-radius:9px; }
   .mat-head { cursor:pointer; user-select:none; align-items:center; background:#faf7f1; }
   .mat-head:hover { background:#f3eee3; }
   .mat-head-r { display:flex; align-items:center; gap:12px; }
-  .mat-low { font-family:var(--font-mono); font-size:11px; color:#fff; background:#d92b1c; padding:2px 8px; border-radius:9px; }
   .mat-chev { width:16px; height:16px; transition:transform .15s; color:var(--muted); }
   .mat-card.closed .mat-chev { transform:rotate(-90deg); }
   .mat-card.closed .mat-scroll, .mat-card.closed .mat-add { display:none; }
@@ -154,8 +148,7 @@
   .mat-plus:hover { background:#d96a00; border-color:#d96a00; color:#fff; }
   @media (max-width:680px){
     .mat-na { display:none !important; }
-    .mat-nav { position:static; flex-wrap:nowrap; overflow-x:auto; margin:0 -14px 12px; padding:4px 14px; }
-    .mat-total { display:none; }
+      .mat-total { display:none; }
     .mat-multi { flex-direction:column; align-items:center; gap:10px; }
     .mat-table td:has(.mat-multi .mat-size) { width:100% !important; }
     .mat-table td:has(.mat-multi .mat-size) .mat-multi { flex-direction:row; justify-content:flex-start; gap:24px; }
@@ -227,6 +220,7 @@ const CATALOGUE_BASE = [
                                 'Brossé or': [3], 'Brossé argent': [3] }, tailles: TAILLES_3MM },
   { nom: 'Plexiglass', variantes: ['Standard'] },
   { nom: 'Bois',       variantes: ['Helva', 'Médium'], epaisseurs: [10, 19] },
+  { nom: 'COM',        variantes: ['Standard'], epaisseurs: [5, 7, 19] },
 ];
 
 function slug(s) {
@@ -285,7 +279,6 @@ function goMat(k) {
 function render() {
   if (document.activeElement && document.activeElement.classList.contains('mat-add-input')) return;
   let grand = 0, lowAll = 0;
-  const chips = [];
   const html = allMatieres().map(m => {
     let total = 0, low = 0;
     const rows = variantesDe(m).map(v => {
@@ -313,11 +306,10 @@ function render() {
       return `<tr><td><span class="mat-var">${v}</span>${del}</td>${cells}</tr>`;
     }).join('');
     grand += total; lowAll += low;
-    chips.push(`<button class="mat-chip" onclick="goMat('${slug(m.nom)}')">${m.nom} <b>${total}</b>${low ? `<i title="Références à 5 plaques ou moins">${low}</i>` : ''}</button>`);
     return `<div class="mat-card ${CLOSED.has(slug(m.nom)) ? 'closed' : ''}" id="mat-${slug(m.nom)}">
       <div class="mat-head" onclick="toggleMat('${slug(m.nom)}')">
         <div class="mat-name">${m.nom}${m.custom ? `<button class="mat-del" title="Supprimer cette matière" onclick="event.stopPropagation();removeMatiere('${m.nom}')">×</button>` : ''}</div>
-        <div class="mat-head-r">${low ? `<span class="mat-low" title="Références à 5 plaques ou moins">${low} en stock bas</span>` : ''}
+        <div class="mat-head-r">
           <span class="mat-total">${total} plaque${total>1?'s':''}</span>
           <svg class="mat-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></div></div>
       <div class="mat-scroll"><table class="mat-table">
@@ -328,10 +320,10 @@ function render() {
         <button class="mat-add-btn" onclick="showAdd('${m.nom}')">+ Ajouter une ligne (couleur, type…)</button>
       </div></div>`;
   }).join('');
-  document.getElementById('mat-list').innerHTML = `<div class="mat-nav">${chips.join('')}</div>` + html +
+  document.getElementById('mat-list').innerHTML = html +
     `<div class="mat-add" id="add-matiere" style="border:1px solid var(--border);background:var(--white);">
       <button class="mat-add-btn" onclick="showAddMatiere()">+ Ajouter une matière</button></div>`;
-  document.getElementById('count-lbl').textContent = grand + ' plaque' + (grand>1?'s':'') + ' en stock' + (lowAll ? ' · ' + lowAll + ' référence' + (lowAll>1?'s':'') + ' à 5 ou moins' : '');
+  document.getElementById('count-lbl').textContent = grand + ' plaque' + (grand>1?'s':'') + ' en stock';
 }
 
 /* ── Actions ── */
