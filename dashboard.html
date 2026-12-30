@@ -859,9 +859,9 @@ function cardHTML(d) {
     </div>
     <div class="card-right">
       <span class="pill pill-${d.statut}">${STATUTS[d.statut]}</span>
-      <span class="bpi-badge">
+      <span class="bpi-badge ${bpis.length === 0 ? 'zero' : ''}" title="${bpis.length} bon(s) pour impression">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-        ${bpis.length} BPI
+        <b>${bpis.length}</b> BPI
       </span>
       <button class="btn-del" title="Supprimer" onclick="event.stopPropagation();askDelete('${d.id}')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>
