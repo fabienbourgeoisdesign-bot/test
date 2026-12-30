@@ -202,8 +202,9 @@ const TAILLES_3MM = { 3: ['3000×2000', '3000×1500'] };
 const CATALOGUE_BASE = [
   { nom: 'PVC',        variantes: ['Blanc', 'Noir'], tailles: TAILLES_3MM },
   { nom: 'PMMA',       variantes: ['Blanc', 'Noir'], epaisseurs: [3, 5, 10, 19] },
-  { nom: 'Dibond',     variantes: ['Standard', 'Magnétique'], epaisseurs: [2, 3],
-                       epVar: { 'Standard': [2, 3], 'Magnétique': [3] }, tailles: TAILLES_3MM },
+  { nom: 'Dibond',     variantes: ['Standard', 'Magnétique', 'Or miroir', 'Argent miroir', 'Brossé or', 'Brossé argent'], epaisseurs: [2, 3],
+                       epVar: { 'Standard': [2, 3], 'Magnétique': [3], 'Or miroir': [3], 'Argent miroir': [3],
+                                'Brossé or': [3], 'Brossé argent': [3] }, tailles: TAILLES_3MM },
   { nom: 'Plexiglass', variantes: ['Standard'] },
   { nom: 'Bois',       variantes: ['Helva', 'Médium'], epaisseurs: [10, 19] },
 ];
