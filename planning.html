@@ -30,6 +30,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
       Clients
     </a>
+    <a class="nav-item" href="matieres.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg>
+      Matières
+    </a>
     <div class="nav-section">Filtrer</div>
     <div class="nav-item active" id="f-all"       onclick="toggleFilter('all')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -138,7 +142,7 @@
     </div>
     <div class="modal-foot">
       <button class="btn-secondary" onclick="closeDetail()">Fermer</button>
-      <a class="btn-goto" href="dashboard.html">
+      <a class="btn-goto" href="dashboard.html" id="btn-goto-demande">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         Voir la demande
       </a>
@@ -352,6 +356,7 @@ function showDetail(id) {
     bpiHTML += `</div>`;
   }
   document.getElementById('det-bpis').innerHTML = bpiHTML;
+  document.getElementById('btn-goto-demande').href = `dashboard.html?open=${id}`;
   document.getElementById('overlay-detail').classList.add('show');
 }
 
