@@ -13,6 +13,38 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  /* ── Réglage : pop-up nouvelle commande (par utilisateur, activé par défaut) ── */
+  var POP_KEY = 'pf_popup_' + (ME.email || 'guest');
+  function popupOn() { return localStorage.getItem(POP_KEY) !== '0'; }
+  window.setPopupNewOrder = function (on) { localStorage.setItem(POP_KEY, on ? '1' : '0'); };
+
+  function ensureSettings() {
+    var panel = document.getElementById('notif-panel');
+    if (!panel || document.getElementById('notif-settings')) return;
+    var f = document.createElement('label');
+    f.id = 'notif-settings';
+    f.style.cssText = 'display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--border);cursor:pointer;font-size:12px;';
+    f.innerHTML = '<input type="checkbox" id="opt-popup" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer;" ' + (popupOn() ? 'checked' : '') +
+      ' onchange="setPopupNewOrder(this.checked)"/><span>Pop-up à chaque nouvelle commande</span>';
+    panel.appendChild(f);
+  }
+
+  function showPopup(d) {
+    if (!popupOn()) return;
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:70px;right:20px;z-index:9999;max-width:340px;background:#0f0e0d;color:#fff;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);border-left:4px solid #e84c2b;cursor:pointer;font-family:var(--font-body);';
+    el.innerHTML = '<div style="font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:#e84c2b;margin-bottom:4px;">NOUVELLE COMMANDE</div>' +
+      '<div style="font-weight:700;font-size:15px;">' + esc(d.commande || '') + ' · ' + esc(d.client || '') + '</div>' +
+      '<div style="font-size:12px;color:#bdb8ae;margin-top:3px;">Créée par ' + esc(d.createur || '—') + '</div>' +
+      '<button style="position:absolute;top:6px;right:8px;background:none;border:none;color:#bdb8ae;font-size:18px;cursor:pointer;" aria-label="Fermer">×</button>';
+    el.onclick = function (e) {
+      el.remove();
+      if (e.target.tagName !== 'BUTTON') window.openFromNotifShared(d.id);
+    };
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 12000);
+  }
+
   /* ── Cloche : injectée si la page n'en a pas ── */
   function ensureBell() {
     if (document.getElementById('btn-notif')) return;
@@ -104,7 +136,13 @@
     var now = new Date().toISOString(), bucket = Math.floor(Date.now() / 60000);
     docs.forEach(function (d) {
       var p = prev[d.id];
-      if (!first && !p) return;
+      if (!first && !p) {   // nouvelle demande apparue en temps réel
+        if (d.createurEmail && d.createurEmail === ME.email) return;   // ma propre commande
+        addNotif({ id: 'new_' + d.id, type: 'new', icon: '🆕', text: 'Nouvelle commande ' + (d.commande || ''),
+                   sub: (d.client || '') + (d.createur ? ' · ' + d.createur : ''), time: now, read: false, demandeId: d.id });
+        showPopup(d);
+        return;
+      }
       if (p) {
         if (p.statut !== 'en_cours' && d.statut === 'en_cours') {
           addNotif({ id: 'status_' + d.id + '_' + bucket, type: 'status', icon: '🔄', text: (d.commande || '') + ' passée En cours',
@@ -126,7 +164,7 @@
   }
 
   function init() {
-    ensureBell(); renderBadge(); renderList();
+    ensureBell(); ensureSettings(); renderBadge(); renderList();
     try {
       firebase.firestore().collection('demandes').onSnapshot(function (snap) {
         check(snap.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }));
