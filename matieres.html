@@ -95,6 +95,15 @@
   .mat-btn { width:30px; height:26px; border:1px solid var(--border); background:var(--white); cursor:pointer; font-size:16px; line-height:1; color:var(--ink); font-family:var(--font-body); }
   .mat-btn:hover { background:var(--ink); color:var(--white); border-color:var(--ink); }
   .mat-btn:disabled { opacity:.3; cursor:default; background:var(--white); color:var(--ink); border-color:var(--border); }
+  .mat-del { border:none; background:none; color:var(--muted); cursor:pointer; font-size:16px; margin-left:6px; padding:0 4px; }
+  .mat-del:hover { color:var(--accent); }
+  .mat-add { padding:10px 18px; border-top:1px solid var(--border); }
+  .mat-add-btn { border:1px dashed var(--border); background:none; padding:7px 12px; cursor:pointer; font-family:var(--font-body); font-size:13px; color:var(--muted); }
+  .mat-add-btn:hover { border-color:var(--ink); color:var(--ink); }
+  .mat-add-form { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .mat-add-input { border:1px solid var(--ink); padding:7px 10px; font-family:var(--font-body); font-size:14px; min-width:180px; }
+  .mat-add-ok { border:none; background:var(--ink); color:#fff; padding:8px 14px; cursor:pointer; font-family:var(--font-body); font-size:13px; }
+  .mat-add-cancel { border:none; background:none; color:var(--muted); cursor:pointer; font-size:13px; }
   @media (max-width:700px){ .mat-btn{ width:34px; height:32px; } .mat-qty{ font-size:18px; width:44px; font-size:16px; } }
 </style>
 
@@ -146,15 +155,27 @@ function slug(s) {
 function docId(mat, v, ep) { return slug(mat)+'_'+slug(v)+'_'+ep; }
 
 let STOCK = {};   // docId -> quantité
+let CUSTOM = [];  // variantes ajoutées : {id, matiere, variante}
+const VCOL = DB.collection('matieres_variantes');
+
+function variantesDe(m) {
+  const out = [...m.variantes];
+  CUSTOM.filter(c => c.matiere === m.nom).forEach(c => {
+    if (!out.some(v => slug(v) === slug(c.variante))) out.push(c.variante);
+  });
+  return out;
+}
+function isCustom(m, v) { return !m.variantes.some(x => slug(x) === slug(v)); }
 
 function qty(mat, v, ep) { return STOCK[docId(mat, v, ep)] || 0; }
 
 /* ── Rendu ── */
 function render() {
+  if (document.activeElement && document.activeElement.classList.contains('mat-add-input')) return;
   let grand = 0;
   const html = CATALOGUE.map(m => {
     let total = 0;
-    const rows = m.variantes.map(v => {
+    const rows = variantesDe(m).map(v => {
       const cells = EPAISSEURS.map(ep => {
         const q = qty(m.nom, v, ep);
         total += q;
@@ -167,7 +188,9 @@ function render() {
             <button class="mat-btn" onclick="addQty('${id}', 1)" aria-label="Ajouter une plaque">+</button>
           </div></div></td>`;
       }).join('');
-      return `<tr><td><span class="mat-var">${v}</span></td>${cells}</tr>`;
+      const del = isCustom(m, v)
+        ? `<button class="mat-del" title="Supprimer cette ligne" onclick="removeVariante('${m.nom}','${v.replace(/'/g,"\\'")}')">×</button>` : '';
+      return `<tr><td><span class="mat-var">${v}</span>${del}</td>${cells}</tr>`;
     }).join('');
     grand += total;
     return `<div class="mat-card">
@@ -175,7 +198,10 @@ function render() {
       <div class="mat-scroll"><table class="mat-table">
         <thead><tr><th></th>${EPAISSEURS.map(e=>`<th>${e} mm</th>`).join('')}</tr></thead>
         <tbody>${rows}</tbody>
-      </table></div></div>`;
+      </table></div>
+      <div class="mat-add" id="add-${slug(m.nom)}">
+        <button class="mat-add-btn" onclick="showAdd('${m.nom}')">+ Ajouter une ligne (couleur, type…)</button>
+      </div></div>`;
   }).join('');
   document.getElementById('mat-list').innerHTML = html;
   document.getElementById('count-lbl').textContent = grand + ' plaque' + (grand>1?'s':'') + ' en stock';
@@ -186,7 +212,7 @@ function meta(id) {
   const [ms, vs, ep] = id.split('_');
   for (const m of CATALOGUE) {
     if (slug(m.nom) !== ms) continue;
-    for (const v of m.variantes) if (slug(v) === vs) return { matiere: m.nom, variante: v, epaisseur: Number(ep) };
+    for (const v of variantesDe(m)) if (slug(v) === vs) return { matiere: m.nom, variante: v, epaisseur: Number(ep) };
   }
   return {};
 }
@@ -209,7 +235,50 @@ function setQty(id, val) {
     .catch(e => { showToast('Erreur : ' + e.message); });
 }
 
+/* ── Ajouter / supprimer une ligne ── */
+function showAdd(matiere) {
+  const box = document.getElementById('add-' + slug(matiere));
+  box.innerHTML = `<div class="mat-add-form">
+    <input class="mat-add-input" id="in-${slug(matiere)}" placeholder="Ex : Bleu" maxlength="30"
+           onkeydown="if(event.key==='Enter')addVariante('${matiere}');if(event.key==='Escape')render()"/>
+    <button class="mat-add-ok" onclick="addVariante('${matiere}')">Ajouter</button>
+    <button class="mat-add-cancel" onclick="document.activeElement.blur();render()">Annuler</button></div>`;
+  document.getElementById('in-' + slug(matiere)).focus();
+}
+
+function addVariante(matiere) {
+  const input = document.getElementById('in-' + slug(matiere));
+  let nom = (input.value || '').trim();
+  if (!nom) { input.focus(); return; }
+  nom = nom.charAt(0).toUpperCase() + nom.slice(1);
+  const m = CATALOGUE.find(x => x.nom === matiere);
+  if (variantesDe(m).some(v => slug(v) === slug(nom))) { showToast('Cette ligne existe déjà'); return; }
+  VCOL.doc(slug(matiere) + '_' + slug(nom)).set({ matiere, variante: nom, par: ME.name || '', maj: new Date().toISOString() })
+    .then(() => showToast(matiere + ' ' + nom + ' ajouté'))
+    .catch(e => showToast('Erreur : ' + e.message));
+  input.blur();
+}
+
+function removeVariante(matiere, variante) {
+  const m = CATALOGUE.find(x => x.nom === matiere);
+  const total = EPAISSEURS.reduce((t, ep) => t + qty(matiere, variante, ep), 0);
+  const msg = total > 0
+    ? `Supprimer « ${matiere} ${variante} » ? ${total} plaque(s) en stock seront effacées.`
+    : `Supprimer la ligne « ${matiere} ${variante} » ?`;
+  if (!confirm(msg)) return;
+  const batch = DB.batch();
+  batch.delete(VCOL.doc(slug(matiere) + '_' + slug(variante)));
+  EPAISSEURS.forEach(ep => batch.delete(MCOL.doc(docId(matiere, variante, ep))));
+  batch.commit().then(() => showToast('Ligne supprimée')).catch(e => showToast('Erreur : ' + e.message));
+}
+
 /* ── Temps réel ── */
+VCOL.onSnapshot(snap => {
+  CUSTOM = [];
+  snap.forEach(d => { const x = d.data(); if (x.matiere && x.variante) CUSTOM.push({ id: d.id, matiere: x.matiere, variante: x.variante }); });
+  render();
+});
+
 MCOL.onSnapshot(snap => {
   STOCK = {};
   snap.forEach(d => { STOCK[d.id] = Math.max(0, d.data().qte || 0); });
