@@ -114,6 +114,9 @@
   .mat-cell { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
   .mat-qty { width:52px; text-align:center; font-family:var(--font-title); font-weight:800; font-size:20px; border:1px solid transparent; background:transparent; padding:2px 0; color:var(--ink); }
   .mat-qty:hover, .mat-qty:focus { border-color:var(--border); background:var(--paper); outline:none; }
+  .mat-multi { display:flex; gap:14px; justify-content:center; }
+  .mat-size { font-family:var(--font-mono); font-size:10px; color:var(--muted); white-space:nowrap; }
+  .mat-na { color:#c9c4ba; }
   .mat-qty.low { color:#d92b1c; }
   .mat-btns { display:flex; gap:4px; }
   .mat-btn { width:30px; height:26px; border:1px solid var(--border); background:var(--white); cursor:pointer; font-size:16px; line-height:1; color:var(--ink); font-family:var(--font-body); }
@@ -132,6 +135,10 @@
   .mat-plus { background:#f57c00; border-color:#f57c00; color:#fff; }
   .mat-plus:hover { background:#d96a00; border-color:#d96a00; color:#fff; }
   @media (max-width:680px){
+    .mat-na { display:none !important; }
+    .mat-multi { flex-direction:column; align-items:center; gap:10px; }
+    .mat-table td:has(.mat-multi .mat-size) { width:100% !important; }
+    .mat-table td:has(.mat-multi .mat-size) .mat-multi { flex-direction:row; justify-content:flex-start; gap:24px; }
     .mat-scroll { overflow-x:visible; }
     .mat-table { min-width:0; }
     .mat-table thead { display:none; }
@@ -191,11 +198,13 @@ function showToast(msg) {
 
 /* ── Catalogue des matières ── */
 const EPAISSEURS = [1, 2, 3, 5, 10, 19];
+const TAILLES_3MM = { 3: ['3000×2000', '3000×1500'] };
 const CATALOGUE_BASE = [
-  { nom: 'PVC',       variantes: ['Blanc', 'Noir'] },
-  { nom: 'PMMA',      variantes: ['Blanc', 'Noir'] },
-  { nom: 'Dibond',    variantes: ['Standard', 'Magnétique'] },
-  { nom: 'Plexiglass',variantes: ['Standard'] },
+  { nom: 'PVC',        variantes: ['Blanc', 'Noir'], tailles: TAILLES_3MM },
+  { nom: 'PMMA',       variantes: ['Blanc', 'Noir'], epaisseurs: [3, 5, 10, 19] },
+  { nom: 'Dibond',     variantes: ['Standard', 'Magnétique'], epaisseurs: [2, 3],
+                       epVar: { 'Standard': [2, 3], 'Magnétique': [3] }, tailles: TAILLES_3MM },
+  { nom: 'Plexiglass', variantes: ['Standard'] },
   { nom: 'Bois',       variantes: ['Helva', 'Médium'], epaisseurs: [10, 19] },
 ];
 
@@ -216,6 +225,12 @@ function allMatieres() {
 const VCOL = DB.collection('matieres_variantes');
 
 function eps(m) { return m.epaisseurs || EPAISSEURS; }
+/* épaisseurs proposées pour une ligne précise (ex. Dibond Magnétique : 3 mm seulement) */
+function epsFor(m, v) { return (m.epVar && m.epVar[v]) || eps(m); }
+/* plusieurs formats de plaque pour une épaisseur (ex. PVC 3 mm : 3000×2000 et 3000×1500) */
+function taillesFor(m, ep) { return (m.tailles && m.tailles[ep]) || null; }
+/* 1er format = ancien identifiant (stock conservé), les suivants ont le suffixe _s2, _s3… */
+function sizeId(base, k) { return k === 0 ? base : base + '_s' + (k + 1); }
 function rangVar(v) { const k = slug(v); return k === 'blanc' ? 0 : k === 'noir' ? 1 : 2; }
 
 function variantesDe(m) {
@@ -237,17 +252,24 @@ function render() {
   const html = allMatieres().map(m => {
     let total = 0;
     const rows = variantesDe(m).map(v => {
+      const mine = epsFor(m, v);
       const cells = eps(m).map(ep => {
-        const q = qty(m.nom, v, ep);
-        total += q;
-        const id = docId(m.nom, v, ep);
-        return `<td data-ep="${ep} mm"><div class="mat-cell">
-          <input class="mat-qty ${q<=5?'low':''}" type="number" min="0" inputmode="numeric" value="${q}"
-                 onchange="setQty('${id}', this.value)" onfocus="this.select()" aria-label="${m.nom} ${v} ${ep} mm"/>
-          <div class="mat-btns">
-            <button class="mat-btn" onclick="addQty('${id}', -1)" ${q===0?'disabled':''} aria-label="Retirer une plaque">−</button>
-            <button class="mat-btn mat-plus" onclick="addQty('${id}', 1)" aria-label="Ajouter une plaque">+</button>
-          </div></div></td>`;
+        if (!mine.includes(ep)) return `<td data-ep="${ep} mm" class="mat-na">—</td>`;
+        const tl = taillesFor(m, ep) || [null];
+        const inner = tl.map((taille, k) => {
+          const id = sizeId(docId(m.nom, v, ep), k);
+          const q = STOCK[id] || 0;
+          total += q;
+          const lbl = taille ? `<div class="mat-size">${taille}</div>` : '';
+          return `<div class="mat-cell">${lbl}
+            <input class="mat-qty ${q<=5?'low':''}" type="number" min="0" inputmode="numeric" value="${q}"
+                   onchange="setQty('${id}', this.value)" onfocus="this.select()" aria-label="${m.nom} ${v} ${ep} mm ${taille||''}"/>
+            <div class="mat-btns">
+              <button class="mat-btn" onclick="addQty('${id}', -1)" ${q===0?'disabled':''} aria-label="Retirer une plaque">−</button>
+              <button class="mat-btn mat-plus" onclick="addQty('${id}', 1)" aria-label="Ajouter une plaque">+</button>
+            </div></div>`;
+        }).join('');
+        return `<td data-ep="${ep} mm"><div class="mat-multi">${inner}</div></td>`;
       }).join('');
       const del = isCustom(m, v)
         ? `<button class="mat-del" title="Supprimer cette ligne" onclick="removeVariante('${m.nom}','${v.replace(/'/g,"\\'")}')">×</button>` : '';
@@ -272,10 +294,14 @@ function render() {
 
 /* ── Actions ── */
 function meta(id) {
-  const [ms, vs, ep] = id.split('_');
+  const [ms, vs, ep, sz] = id.split('_');
   for (const m of allMatieres()) {
     if (slug(m.nom) !== ms) continue;
-    for (const v of variantesDe(m)) if (slug(v) === vs) return { matiere: m.nom, variante: v, epaisseur: Number(ep) };
+    for (const v of variantesDe(m)) if (slug(v) === vs) {
+      const tl = taillesFor(m, Number(ep));
+      const k = sz ? Number(sz.slice(1)) - 1 : 0;
+      return { matiere: m.nom, variante: v, epaisseur: Number(ep), ...(tl && tl[k] ? { taille: tl[k] } : {}) };
+    }
   }
   return {};
 }
@@ -324,14 +350,14 @@ function addMatiere() {
 
 function removeMatiere(nom) {
   const vars = CUSTOM.filter(c => c.matiere === nom).map(c => c.variante);
-  const total = vars.reduce((t, v) => t + EPAISSEURS.reduce((a, ep) => a + qty(nom, v, ep), 0), 0);
+  const total = vars.reduce((t, v) => t + EPAISSEURS.reduce((a, ep) => a + [0,1,2].reduce((b, k) => b + (STOCK[sizeId(docId(nom, v, ep), k)] || 0), 0), 0), 0);
   const msg = total > 0 ? `Supprimer la matière « ${nom} » ? ${total} plaque(s) en stock seront effacées.` : `Supprimer la matière « ${nom} » ?`;
   if (!confirm(msg)) return;
   const batch = DB.batch();
   batch.delete(MLCOL.doc(slug(nom)));
   vars.forEach(v => {
     batch.delete(VCOL.doc(slug(nom) + '_' + slug(v)));
-    EPAISSEURS.forEach(ep => batch.delete(MCOL.doc(docId(nom, v, ep))));
+    EPAISSEURS.forEach(ep => [0,1,2].forEach(k => batch.delete(MCOL.doc(sizeId(docId(nom, v, ep), k)))));
   });
   batch.commit().then(() => showToast('Matière supprimée')).catch(e => showToast('Erreur : ' + e.message));
 }
@@ -362,14 +388,14 @@ function addVariante(matiere) {
 
 function removeVariante(matiere, variante) {
   const m = allMatieres().find(x => x.nom === matiere);
-  const total = EPAISSEURS.reduce((t, ep) => t + qty(matiere, variante, ep), 0);
+  const total = EPAISSEURS.reduce((t, ep) => t + [0,1,2].reduce((b, k) => b + (STOCK[sizeId(docId(matiere, variante, ep), k)] || 0), 0), 0);
   const msg = total > 0
     ? `Supprimer « ${matiere} ${variante} » ? ${total} plaque(s) en stock seront effacées.`
     : `Supprimer la ligne « ${matiere} ${variante} » ?`;
   if (!confirm(msg)) return;
   const batch = DB.batch();
   batch.delete(VCOL.doc(slug(matiere) + '_' + slug(variante)));
-  EPAISSEURS.forEach(ep => batch.delete(MCOL.doc(docId(matiere, variante, ep))));
+  EPAISSEURS.forEach(ep => [0,1,2].forEach(k => batch.delete(MCOL.doc(sizeId(docId(matiere, variante, ep), k)))));
   batch.commit().then(() => showToast('Ligne supprimée')).catch(e => showToast('Erreur : ' + e.message));
 }
 
