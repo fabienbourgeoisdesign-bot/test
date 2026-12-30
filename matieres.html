@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PrintFlow — Matières</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="printflow.css">
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-sq"><svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 011 1v3H4V5a1 1 0 011-1zm-1 6h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1V10zm4 3v2h2v-2H8zm4 0v2h2v-2h-2z"/></svg></div>
+    <span class="logo-name">Print<em>Flow</em></span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Navigation</div>
+    <a class="nav-item" href="dashboard.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+      Demandes
+    </a>
+    <a class="nav-item" href="planning.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Planning
+    </a>
+    <a class="nav-item" href="clients.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Clients
+    </a>
+    <a class="nav-item active" href="matieres.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg>
+      Matières
+    </a>
+  </nav>
+  <div class="sidebar-user">
+    <div class="user-name"  id="user-name">—</div>
+    <div class="user-email" id="user-email">—</div>
+    <button class="btn-logout" onclick="logout()">← Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<main class="main">
+
+  <div class="topbar">
+    <div class="topbar-title">Matières</div>
+    <div class="topbar-right">
+      <div class="fb-status">
+        <div class="fb-dot" id="fb-dot"></div>
+        <span id="fb-label">Firebase…</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters-bar">
+    <div class="mobile-page-btns">
+      <a class="mobile-page-btn" href="dashboard.html">Demandes</a>
+      <a class="mobile-page-btn" href="planning.html">Planning</a>
+      <a class="mobile-page-btn" href="clients.html">Clients</a>
+      <a class="mobile-page-btn active" href="matieres.html">Matières</a>
+    </div>
+    <span class="count-lbl" id="count-lbl">—</span>
+  </div>
+
+  <div class="content">
+    <div id="mat-list">
+      <div class="loading-state"><div class="spinner"></div>Chargement…</div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<style>
+  .mat-card { background:var(--white); border:1px solid var(--border); margin-bottom:18px; }
+  .mat-head { display:flex; align-items:baseline; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); }
+  .mat-name { font-family:var(--font-title); font-weight:800; font-size:18px; }
+  .mat-total { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .mat-scroll { overflow-x:auto; }
+  .mat-table { width:100%; border-collapse:collapse; min-width:560px; }
+  .mat-table th { font-family:var(--font-mono); font-size:11px; font-weight:500; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:10px 8px; text-align:center; border-bottom:1px solid var(--border); }
+  .mat-table th:first-child, .mat-table td:first-child { text-align:left; padding-left:18px; width:130px; }
+  .mat-table td { padding:10px 6px; text-align:center; border-bottom:1px solid var(--border); }
+  .mat-table tr:last-child td { border-bottom:none; }
+  .mat-var { font-weight:600; font-size:14px; }
+  .mat-cell { display:inline-flex; flex-direction:column; align-items:center; gap:4px; }
+  .mat-qty { width:52px; text-align:center; font-family:var(--font-title); font-weight:800; font-size:20px; border:1px solid transparent; background:transparent; padding:2px 0; color:var(--ink); }
+  .mat-qty:hover, .mat-qty:focus { border-color:var(--border); background:var(--paper); outline:none; }
+  .mat-qty.zero { color:#c9c4ba; }
+  .mat-btns { display:flex; gap:4px; }
+  .mat-btn { width:30px; height:26px; border:1px solid var(--border); background:var(--white); cursor:pointer; font-size:16px; line-height:1; color:var(--ink); font-family:var(--font-body); }
+  .mat-btn:hover { background:var(--ink); color:var(--white); border-color:var(--ink); }
+  .mat-btn:disabled { opacity:.3; cursor:default; background:var(--white); color:var(--ink); border-color:var(--border); }
+  @media (max-width:700px){ .mat-btn{ width:34px; height:32px; } .mat-qty{ font-size:18px; width:44px; font-size:16px; } }
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+'use strict';
+
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyBCHa03MhQUMFc2xBggzAqvxDitomALiAk",
+  authDomain:        "gestion-de-demandes.firebaseapp.com",
+  projectId:         "gestion-de-demandes",
+  storageBucket:     "gestion-de-demandes.firebasestorage.app",
+  messagingSenderId: "300350796313",
+  appId:             "1:300350796313:web:8054d934e7ff408338b088"
+};
+
+/* ── Auth ── */
+const _raw = sessionStorage.getItem('pf_user');
+if (!_raw) location.href = 'index.html';
+const ME = JSON.parse(_raw || '{}');
+document.getElementById('user-name').textContent  = ME.name  || '—';
+document.getElementById('user-email').textContent = ME.email || '—';
+function logout() { sessionStorage.removeItem('pf_user'); location.href = 'index.html'; }
+
+/* ── Firebase ── */
+firebase.initializeApp(FIREBASE_CONFIG);
+const DB   = firebase.firestore();
+const MCOL = DB.collection('matieres');
+
+function setFbStatus(ok, label) {
+  document.getElementById('fb-dot').className    = 'fb-dot '+(ok?'ok':'error');
+  document.getElementById('fb-label').textContent = label;
+}
+
+/* ── Catalogue des matières ── */
+const EPAISSEURS = [1, 2, 3, 5, 10, 19];
+const CATALOGUE = [
+  { nom: 'PVC',       variantes: ['Noir', 'Blanc'] },
+  { nom: 'PMMA',      variantes: ['Noir', 'Blanc'] },
+  { nom: 'Dibond',    variantes: ['Standard', 'Magnétique'] },
+  { nom: 'Plexiglass',variantes: ['Standard'] },
+  { nom: 'Bois',      variantes: ['Helva', 'Médium'] },
+];
+
+function slug(s) {
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+}
+function docId(mat, v, ep) { return slug(mat)+'_'+slug(v)+'_'+ep; }
+
+let STOCK = {};   // docId -> quantité
+
+function qty(mat, v, ep) { return STOCK[docId(mat, v, ep)] || 0; }
+
+/* ── Rendu ── */
+function render() {
+  let grand = 0;
+  const html = CATALOGUE.map(m => {
+    let total = 0;
+    const rows = m.variantes.map(v => {
+      const cells = EPAISSEURS.map(ep => {
+        const q = qty(m.nom, v, ep);
+        total += q;
+        const id = docId(m.nom, v, ep);
+        return `<td><div class="mat-cell">
+          <input class="mat-qty ${q===0?'zero':''}" type="number" min="0" inputmode="numeric" value="${q}"
+                 onchange="setQty('${id}', this.value)" onfocus="this.select()" aria-label="${m.nom} ${v} ${ep} mm"/>
+          <div class="mat-btns">
+            <button class="mat-btn" onclick="addQty('${id}', -1)" ${q===0?'disabled':''} aria-label="Retirer une plaque">−</button>
+            <button class="mat-btn" onclick="addQty('${id}', 1)" aria-label="Ajouter une plaque">+</button>
+          </div></div></td>`;
+      }).join('');
+      return `<tr><td><span class="mat-var">${v}</span></td>${cells}</tr>`;
+    }).join('');
+    grand += total;
+    return `<div class="mat-card">
+      <div class="mat-head"><div class="mat-name">${m.nom}</div><div class="mat-total">${total} plaque${total>1?'s':''}</div></div>
+      <div class="mat-scroll"><table class="mat-table">
+        <thead><tr><th></th>${EPAISSEURS.map(e=>`<th>${e} mm</th>`).join('')}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div></div>`;
+  }).join('');
+  document.getElementById('mat-list').innerHTML = html;
+  document.getElementById('count-lbl').textContent = grand + ' plaque' + (grand>1?'s':'') + ' en stock';
+}
+
+/* ── Actions ── */
+function meta(id) {
+  const [ms, vs, ep] = id.split('_');
+  for (const m of CATALOGUE) {
+    if (slug(m.nom) !== ms) continue;
+    for (const v of m.variantes) if (slug(v) === vs) return { matiere: m.nom, variante: v, epaisseur: Number(ep) };
+  }
+  return {};
+}
+
+function addQty(id, delta) {
+  const cur = STOCK[id] || 0;
+  if (cur + delta < 0) return;
+  STOCK[id] = cur + delta;           // affichage immédiat
+  render();
+  MCOL.doc(id).set({ ...meta(id), qte: firebase.firestore.FieldValue.increment(delta),
+                     maj: new Date().toISOString(), par: ME.name || '' }, { merge: true })
+    .catch(e => { showToast('Erreur : ' + e.message); });
+}
+
+function setQty(id, val) {
+  const n = Math.max(0, Math.floor(Number(val) || 0));
+  STOCK[id] = n;
+  render();
+  MCOL.doc(id).set({ ...meta(id), qte: n, maj: new Date().toISOString(), par: ME.name || '' }, { merge: true })
+    .catch(e => { showToast('Erreur : ' + e.message); });
+}
+
+/* ── Temps réel ── */
+MCOL.onSnapshot(snap => {
+  STOCK = {};
+  snap.forEach(d => { STOCK[d.id] = Math.max(0, d.data().qte || 0); });
+  setFbStatus(true, 'Firebase ✓');
+  render();
+}, err => {
+  setFbStatus(false, 'Erreur');
+  document.getElementById('mat-list').innerHTML = '<div class="loading-state">Erreur de chargement : '+err.message+'</div>';
+});
+</script>
+</body>
+</html>
