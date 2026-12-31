@@ -124,7 +124,7 @@
     { login: 'temin',   hash: '8ce81a20075cbb265f2ceafd106cf3a7d4f2fb87614689e3dd38395572db696a', name: 'Temin',          email: 'temin@atelier.fr'   },
   ];
 
-  if (sessionStorage.getItem('pf_user')) location.href = 'dashboard.html';
+  if (localStorage.getItem('pf_user')) location.href = 'dashboard.html';
 
   firebase.initializeApp(FIREBASE_CONFIG);
 
@@ -156,7 +156,7 @@
     firebase.firestore().collection('_ping').limit(1).get()
       .catch(() => {})
       .finally(() => {
-        sessionStorage.setItem('pf_user', JSON.stringify(session));
+        localStorage.setItem('pf_user', JSON.stringify(session));
         location.href = 'dashboard.html';
       });
   }

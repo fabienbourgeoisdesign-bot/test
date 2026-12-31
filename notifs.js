@@ -2,7 +2,7 @@
    Stockage : localStorage 'pf_notifs_<email>' (même clé sur toutes les pages). */
 (function () {
   'use strict';
-  var raw = sessionStorage.getItem('pf_user');
+  var raw = localStorage.getItem('pf_user');
   if (!raw || typeof firebase === 'undefined') return;
   var ME = JSON.parse(raw || '{}');
   var KEY = 'pf_notifs_' + (ME.email || 'guest');

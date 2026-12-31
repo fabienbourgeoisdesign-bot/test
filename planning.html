@@ -191,12 +191,12 @@ const FIREBASE_CONFIG = {
 };
 
 /* ── Auth ── */
-const _raw = sessionStorage.getItem('pf_user');
+const _raw = localStorage.getItem('pf_user');
 if (!_raw) location.href = 'index.html';
 const ME = JSON.parse(_raw || '{}');
 document.getElementById('user-name').textContent  = ME.name  || '—';
 document.getElementById('user-email').textContent = ME.email || '—';
-function logout() { sessionStorage.removeItem('pf_user'); location.href = 'index.html'; }
+function logout() { localStorage.removeItem('pf_user'); location.href = 'index.html'; }
 
 /* ── Firebase ── */
 firebase.initializeApp(FIREBASE_CONFIG);
@@ -401,6 +401,6 @@ function showToast(msg) {
   clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),3000);
 }
 </script>
-<script src="notifs.js?v=4"></script>
+<script src="notifs.js?v=5"></script>
 </body>
 </html>
