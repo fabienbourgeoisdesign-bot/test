@@ -97,7 +97,7 @@
           <label class="set-opt" id="opt-new">
             <input type="radio" name="st-colors" value="new" onchange="setStatusColors('new')"/>
             <span class="set-opt-body">
-              <span class="set-opt-name">Nouvelles couleurs</span>
+              <span class="set-opt-name">Couleurs anti-stress</span>
               <span class="set-opt-desc">Le turquoise de l'application, de plus en plus soutenu.</span>
               <span class="set-pills">
                 <span class="pv" style="background:#e3e0da;color:#4a4640;border-color:#c8c3ba">Brouillon</span>
@@ -234,7 +234,7 @@ function paint() {
 function setStatusColors(c) {
   if (c === 'classic') localStorage.setItem(COLORS_KEY, 'classic'); else localStorage.removeItem(COLORS_KEY);
   paint();
-  showToast(c === 'classic' ? 'Anciennes couleurs activées' : 'Nouvelles couleurs activées');
+  showToast(c === 'classic' ? 'Anciennes couleurs activées' : 'Couleurs anti-stress activées');
 }
 function setPopup(on) {
   localStorage.setItem(POPUP_KEY, on ? '1' : '0');
