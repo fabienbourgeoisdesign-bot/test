@@ -6,7 +6,7 @@
   <title>PrintFlow — Tableau de bord</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="printflow.css?v=7">
+  <link rel="stylesheet" href="printflow.css?v=8">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -661,6 +661,8 @@ if (!_raw) location.href = 'index.html';
 const ME = JSON.parse(_raw || '{}');
 document.getElementById('user-name').textContent  = ME.name  || '—';
 document.getElementById('user-email').textContent = ME.email || '—';
+/* L'administrateur peut supprimer toutes les demandes et tous les BPI */
+const IS_ADMIN = ME.login === 'admin' || ME.email === 'admin@atelier.fr';
 function logout() { localStorage.removeItem('pf_user'); location.href = 'index.html'; }
 
 /* ══════════════════════════════
@@ -905,7 +907,7 @@ function cardHTML(d) {
         <div class="detail-row"><span class="dl">N° commande</span><span class="dv mono">${esc(d.commande||'—')}</span></div>
         <div class="detail-row"><span class="dl">Référence</span><span class="dv">${esc(d.reference||'—')}</span></div>
         <div class="detail-row"><span class="dl">Client</span><span class="dv">${esc(d.client)}</span></div>
-        <div class="detail-row"><span class="dl">Livraison</span><span class="dv">${liv}</span></div>
+        <div class="detail-row"><span class="dl">Livraison</span><span class="dv" id="liv-${d.id}">${liv}<button class="btn-liv" onclick="editLivraison('${d.id}')">Modifier</button></span></div>
         <div class="detail-row"><span class="dl">Expédition</span><span class="dv">${EXPEDITIONS[d.expedition]||'—'}</span></div>
         <div class="detail-row"><span class="dl">Créé le</span><span class="dv">${cre}</span></div>
         <div class="detail-row"><span class="dl">Créateur</span><span class="dv">${esc(d.createur)}</span></div>
@@ -1004,7 +1006,7 @@ function bpiHTML(b, i, demandeId, isBrouillon, statut) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         Modifier
       </button>` : ''}
-      ${isBrouillon && (b.createurEmail === ME.email || b.createur === ME.name || !b.createurEmail) ? `
+      ${IS_ADMIN || (isBrouillon && (b.createurEmail === ME.email || b.createur === ME.name || !b.createurEmail)) ? `
       <button class="btn-del" style="width:24px;height:24px;" title="Supprimer ce BPI" onclick="askDeleteBPI('${demandeId}','${b.id}')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>
       </button>` : ''}
@@ -1028,10 +1030,9 @@ function bpiHTML(b, i, demandeId, isBrouillon, statut) {
   </div>` : ''}
   ${imgs.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">` +
     imgs.map((src, idx) => `
-      <div style="width:70px;height:70px;flex-shrink:0;cursor:zoom-in;border:1px solid var(--border);overflow:hidden;"
-           onclick="openLightbox(window['${regKey}'],${idx})" title="Cliquer pour agrandir">
-        <img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block;" alt="Visuel ${idx+1}"/>
-      </div>`).join('') + `</div>` : ''}
+      <button class="bpi-thumb" onclick="openLightbox(window['${regKey}'],${idx})" title="Cliquer pour agrandir">
+        <img src="${src}" alt="Visuel ${idx+1}"/>
+      </button>`).join('') + `</div>` : ''}
 </div>`;}
 
 
@@ -1049,6 +1050,35 @@ function setBpiEtape(demandeId, bpiId, etape) {
       addLog('statut', `${d.commande || demandeId} · BPI #${String(idx + 1).padStart(2, '0')} → ${ETAPES_BPI[etape]}`, demandeId);
     })
     .catch(e => { showToast('Erreur : ' + e.message); addLog('suppression', 'Erreur étape BPI : ' + e.message, demandeId); });
+}
+
+/* ── Modifier la date de livraison d'une commande ── */
+function fmtLiv(date, heure) {
+  return date ? new Date(date + 'T00:00:00').toLocaleDateString('fr-FR') + (heure ? ` à ${heure}` : '') : '—';
+}
+function editLivraison(id) {
+  const d = CACHE.find(x => x.id === id), box = document.getElementById('liv-' + id);
+  if (!d || !box) return;
+  box.innerHTML = `<span class="liv-edit">
+    <input type="date" id="livd-${id}" value="${esc(d.livraison || '')}" aria-label="Date de livraison"/>
+    <input type="time" id="livh-${id}" value="${esc(d.heureLivraison || '')}" aria-label="Heure de livraison (facultatif)"/>
+    <button class="btn-liv ok" onclick="saveLivraison('${id}')">Enregistrer</button>
+    <button class="btn-liv" onclick="renderList()">Annuler</button></span>`;
+  document.getElementById('livd-' + id).focus();
+}
+function saveLivraison(id) {
+  const d = CACHE.find(x => x.id === id);
+  if (!d) return;
+  const livraison = document.getElementById('livd-' + id).value;
+  const heureLivraison = document.getElementById('livh-' + id).value || '';
+  if (!livraison) { showToast('Choisissez une date de livraison'); return; }
+  if (livraison === d.livraison && heureLivraison === (d.heureLivraison || '')) { renderList(); return; }
+  const avant = fmtLiv(d.livraison, d.heureLivraison), apres = fmtLiv(livraison, heureLivraison);
+  const messages = [...(d.messages || []), { id: 'm_' + Date.now(), author: ME.name, email: ME.email,
+    text: `Livraison modifiée : ${avant} → ${apres}`, time: new Date().toISOString() }];
+  COL.doc(id).update({ livraison, heureLivraison, messages })
+    .then(() => { showToast('Livraison : ' + apres); addLog('statut', `${d.commande || id} · livraison ${avant} → ${apres}`, id); })
+    .catch(e => { showToast('Erreur : ' + e.message); addLog('suppression', 'Erreur livraison : ' + e.message, id); });
 }
 
 function msgHTML(m) {
@@ -1340,7 +1370,7 @@ let _deleteId = null;
 function askDelete(id) {
   const d = CACHE.find(x => x.id === id);
   if (!d) return;
-  if (d.createurEmail !== ME.email) { showToast('Seul le créateur peut supprimer cette demande.'); return; }
+  if (!IS_ADMIN && d.createurEmail !== ME.email) { showToast('Seul le créateur ou l\'administrateur peut supprimer cette demande.'); return; }
   _deleteId = id;
   document.getElementById('confirm-label').textContent = `${d.commande} — ${d.client}`;
   openModal('overlay-confirm');
@@ -1765,7 +1795,7 @@ function renderPreviews() {
     const isPdf = typeof v === 'object' && v.isPdf;
     return `
     <div style="position:relative;width:80px;height:80px;flex-shrink:0;">
-      <img src="${src}" style="width:80px;height:80px;object-fit:cover;border:1px solid var(--border);display:block;"/>
+      <img src="${src}" style="width:80px;height:80px;object-fit:contain;background:#fff;border:1px solid var(--border);display:block;"/>
       ${isPdf ? `<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(43,109,232,.85);color:white;font-family:var(--font-mono);font-size:8px;text-align:center;padding:2px 0;">PDF</div>` : ''}
       <button onclick="removeVisuel(${i})" style="position:absolute;top:2px;right:2px;width:18px;height:18px;background:var(--danger);color:white;border:none;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1;" title="Supprimer">×</button>
     </div>`;
@@ -2114,7 +2144,7 @@ function printBPI(demandeId, bpiId) {
       ${b.commentaire ? `
       <div class="field-block">
         <span class="field-lbl">Commentaire</span>
-        <span class="field-val f-sm" style="font-weight:500;line-height:1.4;">${b.commentaire}</span>
+        <span class="field-val f-sm" style="font-weight:500;line-height:1.4;white-space:pre-line;">${esc(b.commentaire)}</span>
       </div>` : ''}
 
       ${(b.finitions && b.finitions.length) ? `
