@@ -4,7 +4,13 @@
   'use strict';
   var KEY = 'pf_sidebar', root = document.documentElement;
   function isCollapsed() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-  if (isCollapsed()) root.classList.add('sb-collapsed');   // appliqué avant l'affichage, sans clignotement
+  if (isCollapsed()) root.classList.add('sb-collapsed');
+
+  /* Couleurs des statuts : anciennes couleurs si l'utilisateur l'a choisi dans Paramètres */
+  try {
+    var who = (JSON.parse(localStorage.getItem('pf_user') || '{}').email) || 'guest';
+    if (localStorage.getItem('pf_status_colors_' + who) === 'classic') root.classList.add('st-classic');
+  } catch (e) {}   // appliqué avant l'affichage, sans clignotement
 
   function sync(btn) {
     var c = root.classList.contains('sb-collapsed');
