@@ -508,6 +508,7 @@ html.sb-collapsed .sidebar .nav-item .dot { width: 10px; height: 10px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -518,7 +519,19 @@ html.sb-collapsed .sidebar .nav-item .dot { width: 10px; height: 10px; }
   color: var(--accent-dark);
 }
 
-.bpi-right { display: flex; align-items: center; gap: 7px; }
+.bpi-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Étape de fabrication du BPI */
+.bpi-etape {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  padding: 4px 6px; border: 1px solid; cursor: pointer; min-height: 28px;
+}
+.bpi-etape:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bpi-etape-en_cours { color: #b3361a; border-color: var(--danger); background: var(--danger-tint); }
+.bpi-etape-imprime  { color: #1f55c0; border-color: var(--blue); background: #edf2fd; }
+.bpi-etape-decoupe  { color: var(--accent-dark); border-color: var(--accent); background: var(--accent-tint); }
+.bpi-etape-emballe  { color: #13774a; border-color: var(--green); background: #e8f7f0; }
+.bpi-etape option { color: var(--ink); background: var(--white); }
 
 .bpi-type-badge {
   font-family: var(--font-mono);
